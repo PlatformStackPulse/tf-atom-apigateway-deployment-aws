@@ -3,9 +3,37 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-apigateway-deployment-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-apigateway-deployment-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that manages an **AWS API Gateway REST API deployment** — the resource that snapshots the current API configuration and makes it available to be served by a stage.
 
-Terraform atom: AWS API Gateway Deployment - triggers API deployment.
+## Features
+
+- Creates an `aws_api_gateway_deployment` for a given REST API (`rest_api_id`).
+- `triggers` map to force a fresh deployment whenever the API definition changes (e.g. a hash of the OpenAPI body or route/integration config).
+- `create_before_destroy` lifecycle so redeployments never leave a stage without a live deployment.
+- Optional `description` for the deployment.
+- Full [tf-label](https://github.com/PlatformStackPulse/tf-label) context chaining (`namespace`, `stage`, `name`, `tags`, …) and a standard `enabled` switch — set `enabled = false` to make the module a no-op that creates nothing.
+
+## Usage
+
+```hcl
+module "api_deployment" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-deployment-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "public-api"
+
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  description = "Public API deployment"
+
+  # Force a new deployment when the API definition changes.
+  triggers = {
+    redeployment = sha1(jsonencode(aws_api_gateway_rest_api.this.body))
+  }
+}
+```
+
+Only `rest_api_id` is required. `description` and `triggers` are optional, along with the standard tf-label context inputs.
 
 ## Module Documentation
 
@@ -67,3 +95,22 @@ Terraform atom: AWS API Gateway Deployment - triggers API deployment.
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled |
 | <a name="output_id"></a> [id](#output\_id) | ID of the deployment |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests run against a mock AWS provider (no credentials, no real resources) and assert on plan-known values only — resource counts, `module.this` outputs, and input pass-throughs.
+
+```bash
+# Unit tests (mock provider — safe, no AWS calls)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# or via the Makefile
+make test-unit
+```
+
+Integration tests under `tests/integration/` run against a real AWS provider and are opt-in (they create real resources):
+
+```bash
+terraform test -test-directory=tests/integration   # requires AWS credentials
+```
