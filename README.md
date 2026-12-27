@@ -23,7 +23,7 @@ Terraform atom that manages an **AWS API Gateway REST API deployment** — the r
 
 ```hcl
 module "api_deployment" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-deployment-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-deployment-aws.git?ref=v1.1.0"
 
   namespace = "eg"
   stage     = "prod"
